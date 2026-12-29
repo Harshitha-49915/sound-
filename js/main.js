@@ -28,9 +28,11 @@ const restartBtn = document.getElementById("restartBtn");
 
 const CENTER_X = canvas.width / 2;
 const CENTER_Y = canvas.height / 2;
-const CORE_RADIUS = 26;
-const SHIELD_RADIUS = 74;
-const SHIELD_ARC_SPAN = Math.PI * 0.44; // ~79 degrees
+const PLAYER_X = canvas.width / 2;
+const PLAYER_Y = canvas.height - 76;
+const CORE_RADIUS = 24;
+const SHIELD_RADIUS = 64;
+const SHIELD_ARC_SPAN = Math.PI * 0.46; // ~83 degrees
 const SHIELD_THICKNESS = 10;
 const BEST_SCORE_KEY = "sound_shield_best_score";
 
@@ -49,8 +51,11 @@ let wave = 1;
 let combo = 1;
 let hp = 100;
 let shieldAngle = -Math.PI / 2;
+let prevShieldAngle = -Math.PI / 2;
 let shieldFlash = 0;
+let shieldBlockAnim = 0;
 let corePulse = 0;
+let playerBob = 0;
 let elapsedWaveTime = 0;
 let lastTime = 0;
 
@@ -99,8 +104,11 @@ function resetGame() {
   combo = 1;
   hp = 100;
   shieldAngle = -Math.PI / 2;
+  prevShieldAngle = -Math.PI / 2;
   shieldFlash = 0;
+  shieldBlockAnim = 0;
   corePulse = 0;
+  playerBob = 0;
   bpm = 116;
   beatTimer = 0;
   beatCount = 0;
@@ -164,9 +172,13 @@ function endGame() {
 }
 
 function spawnSoundWave(isAccentBeat = false) {
-  const angle = Math.random() * Math.PI * 2;
-  const spawnDist = Math.hypot(CENTER_X, CENTER_Y) + 28;
-  const baseSpeed = 125 + wave * 16;
+  // Spawn from the top and upper-side edges toward the player near the bottom
+  const angle = -Math.PI + Math.random() * Math.PI; // -PI to 0 (upper hemisphere)
+  const spawnDist = 520 + Math.random() * 60;
+  const sx = PLAYER_X + Math.cos(angle) * spawnDist;
+  const sy = PLAYER_Y + Math.sin(angle) * spawnDist;
+  const moveAngle = Math.atan2(PLAYER_Y - sy, PLAYER_X - sx);
+  const baseSpeed = 135 + wave * 16;
 
   // Determine entity type: standard wave, fast syncopated wave, or heavy geometric obstacle
   const roll = Math.random();
@@ -180,9 +192,9 @@ function spawnSoundWave(isAccentBeat = false) {
   if (type === "obstacle") {
     waves.push({
       type: "obstacle",
-      x: CENTER_X + Math.cos(angle) * spawnDist,
-      y: CENTER_Y + Math.sin(angle) * spawnDist,
-      angle: angle + Math.PI,
+      x: sx,
+      y: sy,
+      angle: moveAngle,
       speed: baseSpeed * 0.78,
       radius: 14,
       rotation: Math.random() * Math.PI * 2,
@@ -194,9 +206,9 @@ function spawnSoundWave(isAccentBeat = false) {
   } else if (type === "fast") {
     waves.push({
       type: "fast",
-      x: CENTER_X + Math.cos(angle) * spawnDist,
-      y: CENTER_Y + Math.sin(angle) * spawnDist,
-      angle: angle + Math.PI,
+      x: sx,
+      y: sy,
+      angle: moveAngle,
       speed: baseSpeed * 1.38,
       radius: 8,
       color: "#f472b6",
@@ -206,9 +218,9 @@ function spawnSoundWave(isAccentBeat = false) {
   } else {
     waves.push({
       type: "wave",
-      x: CENTER_X + Math.cos(angle) * spawnDist,
-      y: CENTER_Y + Math.sin(angle) * spawnDist,
-      angle: angle + Math.PI,
+      x: sx,
+      y: sy,
+      angle: moveAngle,
       speed: baseSpeed,
       radius: 10,
       color: "#38bdf8",
@@ -261,10 +273,12 @@ function updateBackground(dt) {
 
 function update(dt) {
   updateBackground(dt);
+  playerBob += dt * 3.5;
 
   if (gameState !== STATES.PLAYING) return;
 
   // Keyboard rotation
+  prevShieldAngle = shieldAngle;
   const rotateSpeed = 4.4;
   if (keys.left) shieldAngle -= rotateSpeed * dt;
   if (keys.right) shieldAngle += rotateSpeed * dt;
@@ -272,6 +286,7 @@ function update(dt) {
 
   // Decay visual effects
   shieldFlash = Math.max(0, shieldFlash - dt * 4);
+  shieldBlockAnim = Math.max(0, shieldBlockAnim - dt * 3.2);
   corePulse = Math.max(0, corePulse - dt * 3);
 
   // Wave progression every 15 seconds
@@ -312,8 +327,8 @@ function update(dt) {
       w.rotation += w.rotSpeed * dt;
     }
 
-    const dx = w.x - CENTER_X;
-    const dy = w.y - CENTER_Y;
+    const dx = w.x - PLAYER_X;
+    const dy = w.y - PLAYER_Y;
     const dist = Math.hypot(dx, dy);
 
     // Check shield collision
@@ -324,6 +339,7 @@ function update(dt) {
         score += w.points * combo;
         combo = Math.min(combo + 1, 10);
         shieldFlash = 1;
+        shieldBlockAnim = 1;
         soundFX.playBlock(combo);
         spawnParticles(w.x, w.y, w.color, w.type === "obstacle" ? 18 : 12);
         spawnRipple(w.x, w.y, w.color, 52);
@@ -333,14 +349,14 @@ function update(dt) {
       }
     }
 
-    // Check core collision
+    // Check player character collision
     if (dist <= CORE_RADIUS + w.radius) {
       hp -= w.damage;
       combo = 1;
       corePulse = 1;
       soundFX.playHit();
-      spawnParticles(CENTER_X, CENTER_Y, "#ef4444", 18);
-      spawnRipple(CENTER_X, CENTER_Y, "#ef4444", 70);
+      spawnParticles(PLAYER_X, PLAYER_Y, "#ef4444", 18);
+      spawnRipple(PLAYER_X, PLAYER_Y, "#ef4444", 70);
       waves.splice(i, 1);
       updateHUD();
 
