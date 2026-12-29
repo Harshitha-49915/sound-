@@ -87,6 +87,8 @@ function initStaticObstacles() {
     { x: CENTER_X + 185, y: CENTER_Y - 35, radius: 22, color: "#f59e0b" },
   ];
 }
+
+function initStars() {
   stars = [];
   for (let i = 0; i < 65; i++) {
     const angle = Math.random() * Math.PI * 2;
@@ -128,6 +130,7 @@ function resetGame() {
   level1Step = 1;
   level1Blocks = 0;
   waves = [];
+  initStaticObstacles();
   particles = [];
   ripples = [];
   updateHUD();
@@ -422,6 +425,20 @@ function update(dt) {
       w.rotation += w.rotSpeed * dt;
     }
 
+    // Deflect waves off static obstacles
+    for (const obs of staticObstacles) {
+      const odx = w.x - obs.x;
+      const ody = w.y - obs.y;
+      const odist = Math.hypot(odx, ody);
+      if (odist < obs.radius + w.radius) {
+        const pushAngle = Math.atan2(ody, odx);
+        w.x = obs.x + Math.cos(pushAngle) * (obs.radius + w.radius + 1);
+        w.y = obs.y + Math.sin(pushAngle) * (obs.radius + w.radius + 1);
+        w.angle = Math.atan2(PLAYER_Y - w.y, PLAYER_X - w.x);
+        spawnParticles(w.x, w.y, obs.color, 5);
+      }
+    }
+
     if (checkCollisions(w, i) && gameState !== STATES.PLAYING) {
       return;
     }
@@ -513,6 +530,37 @@ function drawBackground() {
   }
 
   ctx.restore();
+}
+
+function drawStaticObstacles() {
+  for (const obs of staticObstacles) {
+    ctx.save();
+    ctx.translate(obs.x, obs.y);
+    ctx.strokeStyle = obs.color;
+    ctx.fillStyle = "rgba(245, 158, 11, 0.14)";
+    ctx.shadowColor = obs.color;
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 2.5;
+
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 + Math.PI / 6;
+      const px = Math.cos(a) * obs.radius;
+      const py = Math.sin(a) * obs.radius;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner hazard core
+    ctx.fillStyle = "rgba(254, 243, 199, 0.7)";
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawPlayerCharacter() {
@@ -839,6 +887,7 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   drawBackground();
+  drawStaticObstacles();
   drawPlayerCharacter();
   drawShield();
   drawTimingIndicator();
@@ -980,6 +1029,7 @@ volumeSlider.addEventListener("input", (e) => {
 
 // Initialize
 initStars();
+initStaticObstacles();
 bestScoreEl.textContent = bestScore;
 setOverlay(STATES.MENU);
 requestAnimationFrame((t) => {
