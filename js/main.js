@@ -193,6 +193,32 @@ function endGame() {
   setOverlay(gameState);
 }
 
+function spawnSimultaneousPair() {
+  const baseAngle = -Math.PI / 2 + (Math.random() * 0.6 - 0.3);
+  const spread = 0.55 + Math.random() * 0.35;
+  const angles = [baseAngle - spread, baseAngle + spread];
+  const spawnDist = 540;
+  const speed = (120 + wave * 16) * 1.05;
+
+  angles.forEach((angle) => {
+    const sx = PLAYER_X + Math.cos(angle) * spawnDist;
+    const sy = PLAYER_Y + Math.sin(angle) * spawnDist;
+    const moveAngle = Math.atan2(PLAYER_Y - sy, PLAYER_X - sx);
+    waves.push({
+      type: "fast",
+      x: sx,
+      y: sy,
+      angle: moveAngle,
+      speed,
+      radius: 9,
+      phase: 0,
+      color: "#f472b6",
+      damage: 15,
+      points: 30,
+    });
+  });
+}
+
 function spawnSoundWave(isAccentBeat = false) {
   // Level 1 Two-Step Tutorial angles:
   // Step 1: straight down from top-center (-PI/2) to teach shield timing
@@ -412,10 +438,11 @@ function update(dt) {
       (wave === 1 && (beatInBar === 0 || beatInBar === 2));
 
     if (shouldSpawn) {
-      spawnSoundWave(isAccent);
-      // Level 2+ syncopated double-attack on beat 4
+      // Level 2+ synchronized dual-target attack on accented beat 4
       if (wave >= 2 && beatInBar === 3) {
-        spawnSoundWave(true);
+        spawnSimultaneousPair();
+      } else {
+        spawnSoundWave(isAccent);
       }
     }
   }
