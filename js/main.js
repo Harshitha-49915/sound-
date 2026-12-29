@@ -460,6 +460,8 @@ function drawBackground() {
   ctx.restore();
 }
 
+function drawShield() {
+
 function drawPlayerCharacter() {
   const bobOffset = Math.sin(playerBob) * 3;
   const px = PLAYER_X;
@@ -518,12 +520,79 @@ function drawPlayerCharacter() {
 }
 
 function drawShield() {
+
+function drawTimingIndicator() {
+  if (gameState !== STATES.PLAYING) return;
+
+  const beatInterval = 60 / bpm;
+  const beatProgress = Math.min(1, beatTimer / beatInterval);
+
+  // Find the nearest incoming attack approaching the shield
+  let nearestEta = Infinity;
+  for (const w of waves) {
+    const dist = Math.hypot(w.x - PLAYER_X, w.y - PLAYER_Y);
+    if (dist > SHIELD_RADIUS) {
+      const eta = (dist - SHIELD_RADIUS) / w.speed;
+      if (eta < nearestEta) nearestEta = eta;
+    }
+  }
+
+  ctx.save();
+
+  // Beat countdown bar below the player
+  const barW = 140;
+  const barH = 6;
+  const barX = PLAYER_X - barW / 2;
+  const barY = PLAYER_Y + 38;
+
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barW, barH, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  const inWindow = nearestEta <= SHIELD_ACTIVE_DURATION;
+  ctx.fillStyle = inWindow ? "#22d3ee" : "#a855f7";
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barW * beatProgress, barH, 3);
+  ctx.fill();
+
+  // Timing prompt when an attack is in the shield window
+  ctx.font = "700 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  if (inWindow) {
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText("ACTIVATE SHIELD!", PLAYER_X, barY + 20);
+  } else if (nearestEta < 2.0) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`IMPACT: ${nearestEta.toFixed(1)}s`, PLAYER_X, barY + 20);
+  }
+
+  ctx.restore();
+}
+
+function drawShield() {
+  const isActive = shieldActiveTimer > 0;
   const animRadius = SHIELD_RADIUS + beatPulse * 2.5 + shieldBlockAnim * 5;
   const startAngle = shieldAngle - SHIELD_ARC_SPAN / 2;
   const endAngle = shieldAngle + SHIELD_ARC_SPAN / 2;
 
   ctx.save();
   ctx.lineCap = "round";
+
+  if (!isActive) {
+    // Standby aiming arc (dimmed dashed guide)
+    ctx.setLineDash([6, 6]);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.28)";
+    ctx.beginPath();
+    ctx.arc(PLAYER_X, PLAYER_Y, animRadius, startAngle, endAngle);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
 
   // Expanding shockwave arc on block
   if (shieldBlockAnim > 0) {
@@ -577,8 +646,26 @@ function drawShield() {
   ctx.restore();
 }
 
+function drawShield() {
+
 function drawWavesAndObstacles() {
   for (const w of waves) {
+    const distToShield = Math.max(0, Math.hypot(w.x - PLAYER_X, w.y - PLAYER_Y) - SHIELD_RADIUS);
+    const eta = distToShield / w.speed;
+
+    // Approach timing ring that shrinks as the attack nears the shield
+    if (eta > 0 && eta < 1.2) {
+      const approachRadius = w.radius + eta * 28;
+      ctx.save();
+      ctx.strokeStyle = eta <= SHIELD_ACTIVE_DURATION ? "#f8fafc" : w.color;
+      ctx.globalAlpha = eta <= SHIELD_ACTIVE_DURATION ? 0.85 : 0.35;
+      ctx.lineWidth = eta <= SHIELD_ACTIVE_DURATION ? 2 : 1.2;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, approachRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
     ctx.shadowColor = w.color;
     ctx.shadowBlur = 14;
@@ -645,6 +732,7 @@ function draw() {
   drawBackground();
   drawPlayerCharacter();
   drawShield();
+  drawTimingIndicator();
   drawWavesAndObstacles();
 
   // Draw ripples
@@ -696,6 +784,24 @@ canvas.addEventListener("mousemove", (e) => {
   }
 });
 
+canvas.addEventListener("mousedown", () => {
+  if (gameState === STATES.PLAYING) {
+    activateShield();
+  }
+});
+
+canvas.addEventListener(
+  "touchstart",
+  (e) => {
+    if (gameState === STATES.PLAYING && e.touches.length > 0) {
+      e.preventDefault();
+      aimAtPointer(e.touches[0].clientX, e.touches[0].clientY);
+      activateShield();
+    }
+  },
+  { passive: false }
+);
+
 canvas.addEventListener(
   "touchmove",
   (e) => {
@@ -718,9 +824,13 @@ window.addEventListener("keydown", (e) => {
     }
   }
 
-  if (e.key === " " && (gameState === STATES.MENU || gameState === STATES.GAME_OVER)) {
+  if (e.key === " ") {
     e.preventDefault();
-    startGame();
+    if (gameState === STATES.PLAYING) {
+      activateShield();
+    } else if (gameState === STATES.MENU || gameState === STATES.GAME_OVER) {
+      startGame();
+    }
   }
 });
 
