@@ -79,6 +79,7 @@ let waves = [];
 let staticObstacles = [];
 let particles = [];
 let ripples = [];
+let floatingTexts = [];
 let stars = [];
 
 function initStaticObstacles() {
@@ -151,6 +152,7 @@ function resetGame() {
   initStaticObstacles();
   particles = [];
   ripples = [];
+  floatingTexts = [];
   updateHUD();
 }
 
@@ -169,10 +171,35 @@ function updateHUD() {
   }
 }
 
+function spawnFloatingText(x, y, text, color) {
+  floatingTexts.push({
+    x,
+    y,
+    text,
+    color,
+    life: 0.75,
+    maxLife: 0.75,
+  });
+}
+
 function activateShield() {
   if (gameState !== STATES.PLAYING) return;
   shieldActiveTimer = SHIELD_ACTIVE_DURATION;
   shieldFlash = 0.65;
+
+  // Penalize incorrect timing if no attack is within the near-shield window
+  const hasNearbyAttack = waves.some((w) => {
+    const dist = Math.hypot(w.x - PLAYER_X, w.y - PLAYER_Y);
+    const eta = (dist - SHIELD_RADIUS) / w.speed;
+    return eta >= -0.1 && eta <= SHIELD_ACTIVE_DURATION + 0.18;
+  });
+
+  if (!hasNearbyAttack && waves.length > 0) {
+    combo = 1;
+    score = Math.max(0, score - 5);
+    spawnFloatingText(PLAYER_X, PLAYER_Y - SHIELD_RADIUS - 14, "TOO EARLY! -5", "#f87171");
+    updateHUD();
+  }
 }
 
 function setOverlay(state) {
@@ -364,8 +391,25 @@ function checkCollisions(w, index) {
     const waveAngleFromPlayer = Math.atan2(dy, dx);
     const angleDiff = Math.abs(normalizeAngle(waveAngleFromPlayer - shieldAngle));
     if (angleDiff <= SHIELD_ARC_SPAN / 2 + 0.08) {
-      score += w.points * combo;
+      const shieldElapsed = SHIELD_ACTIVE_DURATION - shieldActiveTimer;
+      let mult = 1;
+      let label = "GOOD";
+      let labelColor = "#38bdf8";
+
+      if (shieldElapsed <= 0.16) {
+        mult = 2;
+        label = "PERFECT!";
+        labelColor = "#fde047";
+      } else if (shieldElapsed > 0.32) {
+        mult = 0.5;
+        label = "LATE";
+        labelColor = "#94a3b8";
+      }
+
+      const gained = Math.max(1, Math.round(w.points * combo * mult));
+      score += gained;
       combo = Math.min(combo + 1, 10);
+      spawnFloatingText(w.x, w.y - 12, `${label} +${gained}`, labelColor);
       if (wave === 1 && level1Step > 0) {
         level1Blocks += 1;
         if (level1Step === 1 && level1Blocks >= 2) {
@@ -517,6 +561,14 @@ function update(dt) {
     r.radius += 130 * dt;
     r.alpha -= 1.8 * dt;
     if (r.alpha <= 0 || r.radius >= r.maxRadius) ripples.splice(i, 1);
+  }
+
+  // Update floating timing feedback text
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 36 * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
   }
 }
 
@@ -1036,6 +1088,17 @@ function draw() {
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  // Draw floating timing feedback
+  for (const ft of floatingTexts) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+    ctx.fillStyle = ft.color;
+    ctx.font = "700 13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(ft.text, ft.x, ft.y);
     ctx.restore();
   }
 }
