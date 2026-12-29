@@ -16,9 +16,15 @@ const muteBtn = document.getElementById("muteBtn");
 const startOverlay = document.getElementById("startOverlay");
 const instructionsOverlay = document.getElementById("instructionsOverlay");
 const pauseOverlay = document.getElementById("pauseOverlay");
+const victoryOverlay = document.getElementById("victoryOverlay");
 const gameOverOverlay = document.getElementById("gameOverOverlay");
+const victoryScoreEl = document.getElementById("victoryScoreValue");
+const victoryAccuracyEl = document.getElementById("victoryAccuracyValue");
 const finalScoreEl = document.getElementById("finalScoreValue");
 const bestScoreEl = document.getElementById("bestScoreValue");
+
+const nextLevelBtn = document.getElementById("nextLevelBtn");
+const victoryMenuBtn = document.getElementById("victoryMenuBtn");
 
 const startBtn = document.getElementById("startBtn");
 const startLevel2Btn = document.getElementById("startLevel2Btn");
@@ -46,6 +52,7 @@ const STATES = {
   INSTRUCTIONS: "INSTRUCTIONS",
   PLAYING: "PLAYING",
   PAUSED: "PAUSED",
+  VICTORY: "VICTORY",
   GAME_OVER: "GAME_OVER",
 };
 
@@ -225,6 +232,7 @@ function setOverlay(state) {
   startOverlay.classList.toggle("active", state === STATES.MENU);
   instructionsOverlay.classList.toggle("active", state === STATES.INSTRUCTIONS);
   pauseOverlay.classList.toggle("active", state === STATES.PAUSED);
+  victoryOverlay.classList.toggle("active", state === STATES.VICTORY);
   gameOverOverlay.classList.toggle("active", state === STATES.GAME_OVER);
 }
 
@@ -244,6 +252,24 @@ function togglePause() {
     setOverlay(gameState);
     lastTime = performance.now();
   }
+}
+
+function winLevel() {
+  gameState = STATES.VICTORY;
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
+  }
+  if (wave === 1 && !level2Unlocked) {
+    level2Unlocked = true;
+    localStorage.setItem(LEVEL2_UNLOCKED_KEY, "true");
+    startLevel2Btn.style.display = "inline-block";
+  }
+  const accuracyPct = accuracyCount === 0 ? 100 : Math.round(accuracySum / accuracyCount);
+  victoryScoreEl.textContent = score;
+  victoryAccuracyEl.textContent = `${accuracyPct}%`;
+  soundFX.playWaveUp();
+  setOverlay(gameState);
 }
 
 function endGame() {
@@ -498,7 +524,7 @@ function update(dt) {
   remainingTime = Math.max(0, remainingTime - dt);
   updateHUD();
   if (remainingTime <= 0) {
-    endGame();
+    winLevel();
     return;
   }
 
@@ -1235,6 +1261,11 @@ backToMenuBtn.addEventListener("click", () => {
   setOverlay(gameState);
 });
 resumeBtn.addEventListener("click", togglePause);
+nextLevelBtn.addEventListener("click", () => startGame(wave + 1));
+victoryMenuBtn.addEventListener("click", () => {
+  gameState = STATES.MENU;
+  setOverlay(gameState);
+});
 restartBtn.addEventListener("click", () => startGame(1));
 
 function syncMuteUI(muted) {
