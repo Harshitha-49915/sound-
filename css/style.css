@@ -113,6 +113,7 @@ canvas {
   width: 100%;
   height: 100%;
   cursor: crosshair;
+  touch-action: none;
 }
 
 .overlay {
@@ -297,4 +298,38 @@ canvas {
 .dot.amber {
   background: #f59e0b;
   box-shadow: 0 0 8px #f59e0b;
+}
+
+@media (max-width: 640px) {
+  .game-wrapper {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .hud {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 8px 12px;
+  }
+
+  .value {
+    font-size: 1rem;
+  }
+
+  .hp-bar {
+    width: 96px;
+  }
+
+  .overlay h1 {
+    font-size: 2rem;
+  }
+
+  .overlay h2 {
+    font-size: 1.6rem;
+  }
+
+  .sound-controls {
+    flex-direction: column;
+    gap: 10px;
+  }
 }
