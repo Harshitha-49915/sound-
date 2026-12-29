@@ -76,11 +76,17 @@ const keys = {
 };
 
 let waves = [];
+let staticObstacles = [];
 let particles = [];
 let ripples = [];
 let stars = [];
 
-function initStars() {
+function initStaticObstacles() {
+  staticObstacles = [
+    { x: CENTER_X - 185, y: CENTER_Y - 35, radius: 22, color: "#f59e0b" },
+    { x: CENTER_X + 185, y: CENTER_Y - 35, radius: 22, color: "#f59e0b" },
+  ];
+}
   stars = [];
   for (let i = 0; i < 65; i++) {
     const angle = Math.random() * Math.PI * 2;
@@ -486,6 +492,26 @@ function drawBackground() {
     ctx.arc(CENTER_X, CENTER_Y, r + pulseOffset, 0, Math.PI * 2);
     ctx.stroke();
   }
+  // Level 1 two-step tutorial banner
+  if (wave === 1 && level1Step > 0) {
+    const msg =
+      level1Step === 1
+        ? "LEVEL 1 — STEP 1: PRESS SPACE OR TAP WHEN THE RING REACHES YOUR SHIELD"
+        : "LEVEL 1 — STEP 2: AIM WITH MOUSE / ARROWS & BLOCK ON THE BEAT";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(CENTER_X - 280, 18, 560, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(msg, CENTER_X, 37);
+  }
+
   ctx.restore();
 }
 
@@ -543,6 +569,26 @@ function drawPlayerCharacter() {
   ctx.roundRect(px - 6 + lookX, py - 21 + lookY, 12, 5, 2.5);
   ctx.fill();
 
+  // Level 1 two-step tutorial banner
+  if (wave === 1 && level1Step > 0) {
+    const msg =
+      level1Step === 1
+        ? "LEVEL 1 — STEP 1: PRESS SPACE OR TAP WHEN THE RING REACHES YOUR SHIELD"
+        : "LEVEL 1 — STEP 2: AIM WITH MOUSE / ARROWS & BLOCK ON THE BEAT";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(CENTER_X - 280, 18, 560, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(msg, CENTER_X, 37);
+  }
+
   ctx.restore();
 }
 
@@ -593,6 +639,26 @@ function drawTimingIndicator() {
   } else if (nearestEta < 2.0) {
     ctx.fillStyle = "#94a3b8";
     ctx.fillText(`IMPACT: ${nearestEta.toFixed(1)}s`, PLAYER_X, barY + 20);
+  }
+
+  // Level 1 two-step tutorial banner
+  if (wave === 1 && level1Step > 0) {
+    const msg =
+      level1Step === 1
+        ? "LEVEL 1 — STEP 1: PRESS SPACE OR TAP WHEN THE RING REACHES YOUR SHIELD"
+        : "LEVEL 1 — STEP 2: AIM WITH MOUSE / ARROWS & BLOCK ON THE BEAT";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(CENTER_X - 280, 18, 560, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(msg, CENTER_X, 37);
   }
 
   ctx.restore();
@@ -667,6 +733,26 @@ function drawShield() {
     ctx.arc(nx, ny, 4.5 + shieldFlash * 1.5, 0, Math.PI * 2);
     ctx.fill();
   });
+
+  // Level 1 two-step tutorial banner
+  if (wave === 1 && level1Step > 0) {
+    const msg =
+      level1Step === 1
+        ? "LEVEL 1 — STEP 1: PRESS SPACE OR TAP WHEN THE RING REACHES YOUR SHIELD"
+        : "LEVEL 1 — STEP 2: AIM WITH MOUSE / ARROWS & BLOCK ON THE BEAT";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(CENTER_X - 280, 18, 560, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(msg, CENTER_X, 37);
+  }
 
   ctx.restore();
 }
