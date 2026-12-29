@@ -33,6 +33,7 @@ const backToMenuBtn = document.getElementById("backToMenuBtn");
 const menuMuteBtn = document.getElementById("menuMuteBtn");
 const volumeSlider = document.getElementById("volumeSlider");
 const resumeBtn = document.getElementById("resumeBtn");
+const pauseRestartBtn = document.getElementById("pauseRestartBtn");
 const restartBtn = document.getElementById("restartBtn");
 const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
 
@@ -1262,6 +1263,7 @@ backToMenuBtn.addEventListener("click", () => {
   setOverlay(gameState);
 });
 resumeBtn.addEventListener("click", togglePause);
+pauseRestartBtn.addEventListener("click", () => startGame(wave));
 nextLevelBtn.addEventListener("click", () => startGame(wave + 1));
 victoryMenuBtn.addEventListener("click", () => {
   gameState = STATES.MENU;
