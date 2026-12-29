@@ -6,6 +6,7 @@ const ctx = canvas.getContext("2d");
 // HUD elements
 const scoreEl = document.getElementById("scoreValue");
 const waveEl = document.getElementById("waveValue");
+const accuracyEl = document.getElementById("accuracyValue");
 const comboEl = document.getElementById("comboValue");
 const timerEl = document.getElementById("timerValue");
 const hpFillEl = document.getElementById("hpFill");
@@ -55,6 +56,8 @@ let level2Unlocked = localStorage.getItem(LEVEL2_UNLOCKED_KEY) === "true";
 let wave = 1;
 let combo = 1;
 let hp = 100;
+let accuracySum = 0;
+let accuracyCount = 0;
 let shieldAngle = -Math.PI / 2;
 let prevShieldAngle = -Math.PI / 2;
 let shieldActiveTimer = 0;
@@ -140,6 +143,8 @@ function resetGame(startWave = 1) {
   wave = startWave;
   combo = 1;
   hp = 100;
+  accuracySum = 0;
+  accuracyCount = 0;
   shieldAngle = -Math.PI / 2;
   prevShieldAngle = -Math.PI / 2;
   shieldActiveTimer = 0;
@@ -166,6 +171,8 @@ function resetGame(startWave = 1) {
 function updateHUD() {
   scoreEl.textContent = score;
   waveEl.textContent = wave;
+  const accuracyPct = accuracyCount === 0 ? 100 : Math.round(accuracySum / accuracyCount);
+  accuracyEl.textContent = `${accuracyPct}%`;
   comboEl.textContent = `x${combo}`;
   const secs = Math.max(0, Math.ceil(remainingTime));
   timerEl.textContent = `${secs}s`;
@@ -207,6 +214,8 @@ function activateShield() {
   if (!hasNearbyAttack && waves.length > 0) {
     combo = 1;
     score = Math.max(0, score - 5);
+    accuracySum += 0;
+    accuracyCount += 1;
     spawnFloatingText(PLAYER_X, PLAYER_Y - SHIELD_RADIUS - 14, "TOO EARLY! -5", "#f87171");
     updateHUD();
   }
@@ -410,11 +419,16 @@ function checkCollisions(w, index) {
         mult = 2;
         label = "PERFECT!";
         labelColor = "#fde047";
+        accuracySum += 100;
       } else if (shieldElapsed > 0.32) {
         mult = 0.5;
         label = "LATE";
         labelColor = "#94a3b8";
+        accuracySum += 40;
+      } else {
+        accuracySum += 75;
       }
+      accuracyCount += 1;
 
       const gained = Math.max(1, Math.round(w.points * combo * mult));
       score += gained;
@@ -443,6 +457,8 @@ function checkCollisions(w, index) {
   if (dist <= CORE_RADIUS + w.radius) {
     hp -= w.damage;
     combo = 1;
+    accuracySum += 0;
+    accuracyCount += 1;
     corePulse = 1;
     soundFX.playHit();
     spawnParticles(PLAYER_X, PLAYER_Y, "#ef4444", 18);
