@@ -95,6 +95,29 @@ class SoundFX {
       osc.stop(start + 0.18);
     });
   }
+
+  playBeat(isAccent = false) {
+    if (this.muted) return;
+    this.ensureContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(isAccent ? 110 : 75, now);
+    osc.frequency.exponentialRampToValueAtTime(32, now + 0.09);
+
+    gain.gain.setValueAtTime(isAccent ? 0.12 : 0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
 }
 
 export const soundFX = new SoundFX();

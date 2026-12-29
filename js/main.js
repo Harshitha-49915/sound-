@@ -24,8 +24,8 @@ const restartBtn = document.getElementById("restartBtn");
 const CENTER_X = canvas.width / 2;
 const CENTER_Y = canvas.height / 2;
 const CORE_RADIUS = 26;
-const SHIELD_RADIUS = 72;
-const SHIELD_ARC_SPAN = Math.PI * 0.42; // ~75 degrees
+const SHIELD_RADIUS = 74;
+const SHIELD_ARC_SPAN = Math.PI * 0.44; // ~79 degrees
 const SHIELD_THICKNESS = 10;
 const BEST_SCORE_KEY = "sound_shield_best_score";
 
@@ -45,9 +45,15 @@ let hp = 100;
 let shieldAngle = -Math.PI / 2;
 let shieldFlash = 0;
 let corePulse = 0;
-let spawnTimer = 0;
 let elapsedWaveTime = 0;
 let lastTime = 0;
+
+// Rhythm / Beat state
+let bpm = 116;
+let beatTimer = 0;
+let beatCount = 0;
+let beatPulse = 0;
+let bgRotation = 0;
 
 const keys = {
   left: false,
@@ -57,6 +63,23 @@ const keys = {
 let waves = [];
 let particles = [];
 let ripples = [];
+let stars = [];
+
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 65; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 35 + Math.random() * 440;
+    stars.push({
+      angle,
+      dist,
+      speed: 12 + Math.random() * 28,
+      size: 1 + Math.random() * 1.8,
+      alpha: 0.2 + Math.random() * 0.6,
+      hue: Math.random() < 0.5 ? 195 : 275,
+    });
+  }
+}
 
 function normalizeAngle(angle) {
   while (angle <= -Math.PI) angle += Math.PI * 2;
@@ -72,7 +95,10 @@ function resetGame() {
   shieldAngle = -Math.PI / 2;
   shieldFlash = 0;
   corePulse = 0;
-  spawnTimer = 0.6;
+  bpm = 116;
+  beatTimer = 0;
+  beatCount = 0;
+  beatPulse = 0;
   elapsedWaveTime = 0;
   waves = [];
   particles = [];
@@ -130,29 +156,65 @@ function endGame() {
   setOverlay(gameState);
 }
 
-function spawnSoundWave() {
+function spawnSoundWave(isAccentBeat = false) {
   const angle = Math.random() * Math.PI * 2;
-  const spawnDist = Math.hypot(CENTER_X, CENTER_Y) + 24;
-  const isFast = wave >= 2 && Math.random() < 0.25;
-  const baseSpeed = 125 + wave * 18;
-  const speed = isFast ? baseSpeed * 1.4 : baseSpeed;
+  const spawnDist = Math.hypot(CENTER_X, CENTER_Y) + 28;
+  const baseSpeed = 125 + wave * 16;
 
-  waves.push({
-    x: CENTER_X + Math.cos(angle) * spawnDist,
-    y: CENTER_Y + Math.sin(angle) * spawnDist,
-    angle: angle + Math.PI, // moving inward toward center
-    speed,
-    radius: isFast ? 7 : 10,
-    color: isFast ? "#f472b6" : "#38bdf8",
-    damage: isFast ? 15 : 20,
-    points: isFast ? 25 : 10,
-  });
+  // Determine entity type: standard wave, fast syncopated wave, or heavy geometric obstacle
+  const roll = Math.random();
+  let type = "wave";
+  if (wave >= 2 && roll < 0.22) {
+    type = "obstacle";
+  } else if (isAccentBeat || roll < 0.45) {
+    type = "fast";
+  }
+
+  if (type === "obstacle") {
+    waves.push({
+      type: "obstacle",
+      x: CENTER_X + Math.cos(angle) * spawnDist,
+      y: CENTER_Y + Math.sin(angle) * spawnDist,
+      angle: angle + Math.PI,
+      speed: baseSpeed * 0.78,
+      radius: 14,
+      rotation: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * 2.6,
+      color: "#f59e0b",
+      damage: 25,
+      points: 35,
+    });
+  } else if (type === "fast") {
+    waves.push({
+      type: "fast",
+      x: CENTER_X + Math.cos(angle) * spawnDist,
+      y: CENTER_Y + Math.sin(angle) * spawnDist,
+      angle: angle + Math.PI,
+      speed: baseSpeed * 1.38,
+      radius: 8,
+      color: "#f472b6",
+      damage: 15,
+      points: 25,
+    });
+  } else {
+    waves.push({
+      type: "wave",
+      x: CENTER_X + Math.cos(angle) * spawnDist,
+      y: CENTER_Y + Math.sin(angle) * spawnDist,
+      angle: angle + Math.PI,
+      speed: baseSpeed,
+      radius: 10,
+      color: "#38bdf8",
+      damage: 20,
+      points: 10,
+    });
+  }
 }
 
 function spawnParticles(x, y, color, count = 10) {
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const speed = 50 + Math.random() * 140;
+    const speed = 50 + Math.random() * 150;
     particles.push({
       x,
       y,
@@ -166,22 +228,37 @@ function spawnParticles(x, y, color, count = 10) {
   }
 }
 
-function spawnRipple(x, y, color) {
+function spawnRipple(x, y, color, maxRadius = 48) {
   ripples.push({
     x,
     y,
     radius: 8,
-    maxRadius: 46,
+    maxRadius,
     alpha: 0.85,
     color,
   });
 }
 
+function updateBackground(dt) {
+  bgRotation += dt * 0.12;
+  beatPulse = Math.max(0, beatPulse - dt * 3.2);
+
+  for (const s of stars) {
+    s.dist += s.speed * (1 + beatPulse * 0.8) * dt;
+    if (s.dist > 500) {
+      s.dist = 28;
+      s.angle = Math.random() * Math.PI * 2;
+    }
+  }
+}
+
 function update(dt) {
+  updateBackground(dt);
+
   if (gameState !== STATES.PLAYING) return;
 
   // Keyboard rotation
-  const rotateSpeed = 4.2;
+  const rotateSpeed = 4.4;
   if (keys.left) shieldAngle -= rotateSpeed * dt;
   if (keys.right) shieldAngle += rotateSpeed * dt;
   shieldAngle = normalizeAngle(shieldAngle);
@@ -195,25 +272,38 @@ function update(dt) {
   if (elapsedWaveTime >= 15) {
     elapsedWaveTime = 0;
     wave += 1;
+    bpm = Math.min(160, 116 + (wave - 1) * 6);
     soundFX.playWaveUp();
-    spawnRipple(CENTER_X, CENTER_Y, "#a855f7");
+    spawnRipple(CENTER_X, CENTER_Y, "#a855f7", 110);
     updateHUD();
   }
 
-  // Spawn incoming sound waves
-  spawnTimer -= dt;
-  if (spawnTimer <= 0) {
-    spawnSoundWave();
-    const minInterval = 0.32;
-    const interval = Math.max(minInterval, 1.25 - wave * 0.1);
-    spawnTimer = interval * (0.8 + Math.random() * 0.4);
+  // Rhythm beat clock
+  const beatInterval = 60 / bpm;
+  beatTimer += dt;
+  if (beatTimer >= beatInterval) {
+    beatTimer -= beatInterval;
+    beatCount += 1;
+    beatPulse = 1;
+
+    const isAccent = beatCount % 4 === 0;
+    soundFX.playBeat(isAccent);
+    spawnRipple(CENTER_X, CENTER_Y, isAccent ? "rgba(168, 85, 247, 0.55)" : "rgba(56, 189, 248, 0.35)", 95);
+
+    // Spawn on beat (higher waves can spawn on every beat, early waves mostly every 1-2 beats)
+    if (wave >= 3 || beatCount % 2 === 0 || Math.random() < 0.45) {
+      spawnSoundWave(isAccent);
+    }
   }
 
-  // Update incoming waves
+  // Update incoming waves & obstacles
   for (let i = waves.length - 1; i >= 0; i--) {
     const w = waves[i];
     w.x += Math.cos(w.angle) * w.speed * dt;
     w.y += Math.sin(w.angle) * w.speed * dt;
+    if (w.type === "obstacle") {
+      w.rotation += w.rotSpeed * dt;
+    }
 
     const dx = w.x - CENTER_X;
     const dy = w.y - CENTER_Y;
@@ -228,8 +318,8 @@ function update(dt) {
         combo = Math.min(combo + 1, 10);
         shieldFlash = 1;
         soundFX.playBlock(combo);
-        spawnParticles(w.x, w.y, w.color, 12);
-        spawnRipple(w.x, w.y, w.color);
+        spawnParticles(w.x, w.y, w.color, w.type === "obstacle" ? 18 : 12);
+        spawnRipple(w.x, w.y, w.color, 52);
         waves.splice(i, 1);
         updateHUD();
         continue;
@@ -242,8 +332,8 @@ function update(dt) {
       combo = 1;
       corePulse = 1;
       soundFX.playHit();
-      spawnParticles(CENTER_X, CENTER_Y, "#ef4444", 16);
-      spawnRipple(CENTER_X, CENTER_Y, "#ef4444");
+      spawnParticles(CENTER_X, CENTER_Y, "#ef4444", 18);
+      spawnRipple(CENTER_X, CENTER_Y, "#ef4444", 70);
       waves.splice(i, 1);
       updateHUD();
 
@@ -266,20 +356,57 @@ function update(dt) {
   // Update ripples
   for (let i = ripples.length - 1; i >= 0; i--) {
     const r = ripples[i];
-    r.radius += 120 * dt;
-    r.alpha -= 2.0 * dt;
+    r.radius += 130 * dt;
+    r.alpha -= 1.8 * dt;
     if (r.alpha <= 0 || r.radius >= r.maxRadius) ripples.splice(i, 1);
   }
 }
 
-function drawGrid() {
-  ctx.save();
-  ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
-  ctx.lineWidth = 1;
+function drawBackground() {
+  // Deep futuristic radial backdrop
+  const bgGrad = ctx.createRadialGradient(CENTER_X, CENTER_Y, 20, CENTER_X, CENTER_Y, 460);
+  bgGrad.addColorStop(0, `rgba(30, 58, 138, ${0.22 + beatPulse * 0.12})`);
+  bgGrad.addColorStop(0.5, "rgba(15, 23, 42, 0.35)");
+  bgGrad.addColorStop(1, "rgba(6, 9, 19, 0.95)");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  for (let r = 80; r <= 400; r += 80) {
+  // Drifting neon starfield
+  for (const s of stars) {
+    const x = CENTER_X + Math.cos(s.angle) * s.dist;
+    const y = CENTER_Y + Math.sin(s.angle) * s.dist;
+    ctx.fillStyle = `hsla(${s.hue}, 90%, 70%, ${s.alpha})`;
     ctx.beginPath();
-    ctx.arc(CENTER_X, CENTER_Y, r, 0, Math.PI * 2);
+    ctx.arc(x, y, s.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Rotating cyber-spokes
+  ctx.save();
+  ctx.translate(CENTER_X, CENTER_Y);
+  ctx.rotate(bgRotation);
+  ctx.strokeStyle = `rgba(56, 189, 248, ${0.05 + beatPulse * 0.04})`;
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 40, Math.sin(a) * 40);
+    ctx.lineTo(Math.cos(a) * 440, Math.sin(a) * 440);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Beat-synced concentric equalizer rings
+  ctx.save();
+  for (let r = 80; r <= 400; r += 80) {
+    const pulseOffset = beatPulse * 4;
+    ctx.strokeStyle =
+      r === 160 || r === 320
+        ? `rgba(168, 85, 247, ${0.08 + beatPulse * 0.08})`
+        : `rgba(56, 189, 248, ${0.07 + beatPulse * 0.07})`;
+    ctx.lineWidth = 1 + beatPulse * 0.6;
+    ctx.beginPath();
+    ctx.arc(CENTER_X, CENTER_Y, r + pulseOffset, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();
@@ -287,7 +414,7 @@ function drawGrid() {
 
 function drawCore() {
   ctx.save();
-  const pulseRadius = CORE_RADIUS + corePulse * 8;
+  const pulseRadius = CORE_RADIUS + corePulse * 8 + beatPulse * 3;
 
   // Outer glow
   const grad = ctx.createRadialGradient(
@@ -296,14 +423,15 @@ function drawCore() {
     4,
     CENTER_X,
     CENTER_Y,
-    pulseRadius * 1.8
+    pulseRadius * 2.1
   );
-  grad.addColorStop(0, corePulse > 0 ? "rgba(239, 68, 68, 0.9)" : "rgba(56, 189, 248, 0.85)");
+  grad.addColorStop(0, corePulse > 0 ? "rgba(239, 68, 68, 0.95)" : "rgba(56, 189, 248, 0.9)");
+  grad.addColorStop(0.5, corePulse > 0 ? "rgba(239, 68, 68, 0.25)" : "rgba(168, 85, 247, 0.25)");
   grad.addColorStop(1, "rgba(56, 189, 248, 0)");
 
   ctx.fillStyle = grad;
   ctx.beginPath();
-  ctx.arc(CENTER_X, CENTER_Y, pulseRadius * 1.8, 0, Math.PI * 2);
+  ctx.arc(CENTER_X, CENTER_Y, pulseRadius * 2.1, 0, Math.PI * 2);
   ctx.fill();
 
   // Core body
@@ -316,49 +444,110 @@ function drawCore() {
   ctx.strokeStyle = "#e0f2fe";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(CENTER_X, CENTER_Y, pulseRadius * 0.5, 0, Math.PI * 2);
+  ctx.arc(CENTER_X, CENTER_Y, pulseRadius * 0.52, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }
 
 function drawShield() {
+  const startAngle = shieldAngle - SHIELD_ARC_SPAN / 2;
+  const endAngle = shieldAngle + SHIELD_ARC_SPAN / 2;
+
   ctx.save();
   ctx.lineCap = "round";
-  ctx.lineWidth = SHIELD_THICKNESS;
-  ctx.strokeStyle = shieldFlash > 0 ? "#f8fafc" : "#22d3ee";
-  ctx.shadowColor = "#38bdf8";
-  ctx.shadowBlur = 14 + shieldFlash * 12;
 
+  // Outer neon bloom
+  ctx.lineWidth = SHIELD_THICKNESS + 6;
+  ctx.strokeStyle = shieldFlash > 0 ? "rgba(248, 250, 252, 0.45)" : "rgba(56, 189, 248, 0.28)";
+  ctx.shadowColor = "#38bdf8";
+  ctx.shadowBlur = 20 + shieldFlash * 16 + beatPulse * 6;
   ctx.beginPath();
-  ctx.arc(
-    CENTER_X,
-    CENTER_Y,
-    SHIELD_RADIUS,
-    shieldAngle - SHIELD_ARC_SPAN / 2,
-    shieldAngle + SHIELD_ARC_SPAN / 2
-  );
+  ctx.arc(CENTER_X, CENTER_Y, SHIELD_RADIUS, startAngle, endAngle);
   ctx.stroke();
+
+  // Main glowing arc
+  ctx.lineWidth = SHIELD_THICKNESS;
+  ctx.strokeStyle = shieldFlash > 0 ? "#ffffff" : "#22d3ee";
+  ctx.beginPath();
+  ctx.arc(CENTER_X, CENTER_Y, SHIELD_RADIUS, startAngle, endAngle);
+  ctx.stroke();
+
+  // Inner bright core line
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.arc(CENTER_X, CENTER_Y, SHIELD_RADIUS, startAngle, endAngle);
+  ctx.stroke();
+
+  // Energy nodes at shield endpoints
+  [startAngle, endAngle].forEach((a) => {
+    const nx = CENTER_X + Math.cos(a) * SHIELD_RADIUS;
+    const ny = CENTER_Y + Math.sin(a) * SHIELD_RADIUS;
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath();
+    ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
   ctx.restore();
+}
+
+function drawWavesAndObstacles() {
+  for (const w of waves) {
+    ctx.save();
+    ctx.shadowColor = w.color;
+    ctx.shadowBlur = 14;
+
+    if (w.type === "obstacle") {
+      // Rotating neon hexagon obstacle
+      ctx.translate(w.x, w.y);
+      ctx.rotate(w.rotation);
+      ctx.strokeStyle = w.color;
+      ctx.fillStyle = "rgba(245, 158, 11, 0.25)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const px = Math.cos(a) * w.radius;
+        const py = Math.sin(a) * w.radius;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Motion trail for sound waves
+      const tailX = w.x - Math.cos(w.angle) * 18;
+      const tailY = w.y - Math.sin(w.angle) * 18;
+      ctx.strokeStyle = w.color;
+      ctx.lineWidth = w.radius * 0.7;
+      ctx.lineCap = "round";
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(w.x, w.y);
+      ctx.stroke();
+
+      // Glowing wave orb
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = w.color;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 }
 
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  drawGrid();
+  drawBackground();
   drawCore();
   drawShield();
-
-  // Draw incoming sound waves
-  for (const w of waves) {
-    ctx.save();
-    ctx.fillStyle = w.color;
-    ctx.shadowColor = w.color;
-    ctx.shadowBlur = 12;
-    ctx.beginPath();
-    ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
+  drawWavesAndObstacles();
 
   // Draw ripples
   for (const r of ripples) {
@@ -453,6 +642,7 @@ muteBtn.addEventListener("click", () => {
 });
 
 // Initialize
+initStars();
 bestScoreEl.textContent = bestScore;
 setOverlay(STATES.MENU);
 requestAnimationFrame((t) => {
