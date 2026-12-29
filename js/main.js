@@ -60,6 +60,8 @@ let corePulse = 0;
 let playerBob = 0;
 let elapsedWaveTime = 0;
 let lastTime = 0;
+let level1Step = 1; // 1 = timing only, 2 = aim + timing, 0 = complete
+let level1Blocks = 0;
 
 // Rhythm / Beat state
 let bpm = 116;
@@ -117,6 +119,8 @@ function resetGame() {
   beatCount = 0;
   beatPulse = 0;
   elapsedWaveTime = 0;
+  level1Step = 1;
+  level1Blocks = 0;
   waves = [];
   particles = [];
   ripples = [];
@@ -181,13 +185,22 @@ function endGame() {
 }
 
 function spawnSoundWave(isAccentBeat = false) {
-  // Spawn from the top and upper-side edges toward the player near the bottom
-  const angle = -Math.PI + Math.random() * Math.PI; // -PI to 0 (upper hemisphere)
+  // Level 1 Two-Step Tutorial angles:
+  // Step 1: straight down from top-center (-PI/2) to teach shield timing
+  // Step 2: gentle left/right angles to teach aiming + timing
+  let angle;
+  if (wave === 1 && level1Step === 1) {
+    angle = -Math.PI / 2;
+  } else if (wave === 1 && level1Step === 2) {
+    angle = -Math.PI / 2 + (Math.random() < 0.5 ? -0.45 : 0.45);
+  } else {
+    angle = -Math.PI + Math.random() * Math.PI; // -PI to 0 (upper hemisphere)
+  }
   const spawnDist = 520 + Math.random() * 60;
   const sx = PLAYER_X + Math.cos(angle) * spawnDist;
   const sy = PLAYER_Y + Math.sin(angle) * spawnDist;
   const moveAngle = Math.atan2(PLAYER_Y - sy, PLAYER_X - sx);
-  const baseSpeed = 135 + wave * 16;
+  const baseSpeed = wave === 1 ? 125 : 135 + wave * 16;
 
   // Determine entity type: standard wave, fast syncopated wave, or heavy geometric obstacle
   const roll = Math.random();
@@ -299,6 +312,14 @@ function checkCollisions(w, index) {
     if (angleDiff <= SHIELD_ARC_SPAN / 2 + 0.08) {
       score += w.points * combo;
       combo = Math.min(combo + 1, 10);
+      if (wave === 1 && level1Step > 0) {
+        level1Blocks += 1;
+        if (level1Step === 1 && level1Blocks >= 2) {
+          level1Step = 2;
+        } else if (level1Step === 2 && level1Blocks >= 5) {
+          level1Step = 0;
+        }
+      }
       shieldFlash = 1;
       shieldBlockAnim = 1;
       soundFX.playBlock(combo);
