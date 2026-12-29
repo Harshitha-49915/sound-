@@ -122,7 +122,7 @@ function resetGame() {
   shieldBlockAnim = 0;
   corePulse = 0;
   playerBob = 0;
-  bpm = 116;
+  bpm = 100;
   beatTimer = 0;
   beatCount = 0;
   beatPulse = 0;
@@ -209,7 +209,8 @@ function spawnSoundWave(isAccentBeat = false) {
   const sx = PLAYER_X + Math.cos(angle) * spawnDist;
   const sy = PLAYER_Y + Math.sin(angle) * spawnDist;
   const moveAngle = Math.atan2(PLAYER_Y - sy, PLAYER_X - sx);
-  const baseSpeed = wave === 1 ? 125 : 135 + wave * 16;
+  const baseSpeed =
+    wave === 1 ? (level1Step === 1 ? 95 : 110) : 120 + wave * 16;
 
   // Determine entity type: standard wave, fast syncopated wave, or heavy geometric obstacle
   const roll = Math.random();
@@ -384,7 +385,7 @@ function update(dt) {
   if (elapsedWaveTime >= 15) {
     elapsedWaveTime = 0;
     wave += 1;
-    bpm = Math.min(160, 116 + (wave - 1) * 6);
+    bpm = Math.min(160, 100 + (wave - 1) * 8);
     soundFX.playWaveUp();
     spawnRipple(CENTER_X, CENTER_Y, "#a855f7", 110);
     updateHUD();
