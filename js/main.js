@@ -83,8 +83,26 @@ let stars = [];
 
 function initStaticObstacles() {
   staticObstacles = [
-    { x: CENTER_X - 185, y: CENTER_Y - 35, radius: 22, color: "#f59e0b" },
-    { x: CENTER_X + 185, y: CENTER_Y - 35, radius: 22, color: "#f59e0b" },
+    {
+      baseX: CENTER_X - 185,
+      x: CENTER_X - 185,
+      y: CENTER_Y - 35,
+      radius: 22,
+      range: 55,
+      speed: 1.6,
+      phase: 0,
+      color: "#f59e0b",
+    },
+    {
+      baseX: CENTER_X + 185,
+      x: CENTER_X + 185,
+      y: CENTER_Y - 35,
+      radius: 22,
+      range: 55,
+      speed: 1.6,
+      phase: Math.PI,
+      color: "#f59e0b",
+    },
   ];
 }
 
@@ -447,6 +465,14 @@ function update(dt) {
     }
   }
 
+  // Dynamic patrol obstacles in Wave 2+
+  if (wave >= 2) {
+    for (const obs of staticObstacles) {
+      obs.phase += obs.speed * dt;
+      obs.x = obs.baseX + Math.sin(obs.phase) * obs.range;
+    }
+  }
+
   // Update incoming waves & obstacles
   for (let i = waves.length - 1; i >= 0; i--) {
     const w = waves[i];
@@ -579,6 +605,19 @@ function drawBackground() {
 
 function drawStaticObstacles() {
   for (const obs of staticObstacles) {
+    // Draw patrol track in Wave 2+ so movement is predictable
+    if (wave >= 2) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(obs.baseX - obs.range, obs.y);
+      ctx.lineTo(obs.baseX + obs.range, obs.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
     ctx.translate(obs.x, obs.y);
     ctx.strokeStyle = obs.color;
