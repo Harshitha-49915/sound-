@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sound Shield</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="game-wrapper">
+    <header class="hud">
+      <div class="hud-item">
+        <span class="label">SCORE</span>
+        <span id="scoreValue" class="value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="label">WAVE</span>
+        <span id="waveValue" class="value">1</span>
+      </div>
+      <div class="hud-item">
+        <span class="label">COMBO</span>
+        <span id="comboValue" class="value">x1</span>
+      </div>
+      <div class="hud-item">
+        <span class="label">CORE HP</span>
+        <div class="hp-bar">
+          <div id="hpFill" class="hp-fill"></div>
+        </div>
+      </div>
+      <button id="muteBtn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+    </header>
+
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+      <div id="startOverlay" class="overlay active">
+        <h1>SOUND SHIELD</h1>
+        <p class="subtitle">Defend the audio core from incoming noise waves.</p>
+        <div class="controls-hint">
+          <p><strong>Mouse / Touch:</strong> Aim Shield</p>
+          <p><strong>A / D or ← / →:</strong> Rotate Shield</p>
+          <p><strong>P / Esc:</strong> Pause</p>
+        </div>
+        <button id="startBtn" class="primary-btn">START GAME</button>
+      </div>
+
+      <div id="pauseOverlay" class="overlay">
+        <h2>PAUSED</h2>
+        <button id="resumeBtn" class="primary-btn">RESUME</button>
+      </div>
+
+      <div id="gameOverOverlay" class="overlay">
+        <h2>CORE SILENCED</h2>
+        <p class="final-score">Final Score: <span id="finalScoreValue">0</span></p>
+        <p class="best-score">Best Score: <span id="bestScoreValue">0</span></p>
+        <button id="restartBtn" class="primary-btn">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
