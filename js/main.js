@@ -19,6 +19,7 @@ const finalScoreEl = document.getElementById("finalScoreValue");
 const bestScoreEl = document.getElementById("bestScoreValue");
 
 const startBtn = document.getElementById("startBtn");
+const startLevel2Btn = document.getElementById("startLevel2Btn");
 const instructionsBtn = document.getElementById("instructionsBtn");
 const backToMenuBtn = document.getElementById("backToMenuBtn");
 const menuMuteBtn = document.getElementById("menuMuteBtn");
@@ -35,6 +36,7 @@ const SHIELD_RADIUS = 64;
 const SHIELD_ARC_SPAN = Math.PI * 0.46; // ~83 degrees
 const SHIELD_THICKNESS = 10;
 const BEST_SCORE_KEY = "sound_shield_best_score";
+const LEVEL2_UNLOCKED_KEY = "sound_shield_level2_unlocked";
 
 const STATES = {
   MENU: "MENU",
@@ -47,6 +49,7 @@ const STATES = {
 let gameState = STATES.MENU;
 let score = 0;
 let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+let level2Unlocked = localStorage.getItem(LEVEL2_UNLOCKED_KEY) === "true";
 let wave = 1;
 let combo = 1;
 let hp = 100;
@@ -129,9 +132,9 @@ function normalizeAngle(angle) {
   return angle;
 }
 
-function resetGame() {
+function resetGame(startWave = 1) {
   score = 0;
-  wave = 1;
+  wave = startWave;
   combo = 1;
   hp = 100;
   shieldAngle = -Math.PI / 2;
@@ -141,12 +144,12 @@ function resetGame() {
   shieldBlockAnim = 0;
   corePulse = 0;
   playerBob = 0;
-  bpm = 100;
+  bpm = Math.min(160, 100 + (wave - 1) * 8);
   beatTimer = 0;
   beatCount = 0;
   beatPulse = 0;
   elapsedWaveTime = 0;
-  level1Step = 1;
+  level1Step = wave === 1 ? 1 : 0;
   level1Blocks = 0;
   waves = [];
   initStaticObstacles();
@@ -209,9 +212,9 @@ function setOverlay(state) {
   gameOverOverlay.classList.toggle("active", state === STATES.GAME_OVER);
 }
 
-function startGame() {
+function startGame(startWave = 1) {
   soundFX.ensureContext();
-  resetGame();
+  resetGame(startWave);
   gameState = STATES.PLAYING;
   setOverlay(gameState);
 }
@@ -473,6 +476,12 @@ function update(dt) {
   if (elapsedWaveTime >= 15) {
     elapsedWaveTime = 0;
     wave += 1;
+    if (wave === 2 && !level2Unlocked) {
+      level2Unlocked = true;
+      localStorage.setItem(LEVEL2_UNLOCKED_KEY, "true");
+      startLevel2Btn.style.display = "inline-block";
+      spawnFloatingText(PLAYER_X, PLAYER_Y - SHIELD_RADIUS - 28, "LEVEL 2 UNLOCKED!", "#a855f7");
+    }
     bpm = Math.min(160, 100 + (wave - 1) * 8);
     soundFX.playWaveUp();
     spawnRipple(CENTER_X, CENTER_Y, "#a855f7", 110);
@@ -1184,7 +1193,8 @@ window.addEventListener("keyup", (e) => {
 });
 
 // UI Buttons
-startBtn.addEventListener("click", startGame);
+startBtn.addEventListener("click", () => startGame(1));
+startLevel2Btn.addEventListener("click", () => startGame(2));
 instructionsBtn.addEventListener("click", () => {
   gameState = STATES.INSTRUCTIONS;
   setOverlay(gameState);
@@ -1194,7 +1204,7 @@ backToMenuBtn.addEventListener("click", () => {
   setOverlay(gameState);
 });
 resumeBtn.addEventListener("click", togglePause);
-restartBtn.addEventListener("click", startGame);
+restartBtn.addEventListener("click", () => startGame(1));
 
 function syncMuteUI(muted) {
   muteBtn.textContent = muted ? "🔇" : "🔊";
@@ -1216,6 +1226,9 @@ volumeSlider.addEventListener("input", (e) => {
 // Initialize
 initStars();
 initStaticObstacles();
+if (level2Unlocked) {
+  startLevel2Btn.style.display = "inline-block";
+}
 bestScoreEl.textContent = bestScore;
 setOverlay(STATES.MENU);
 requestAnimationFrame((t) => {
