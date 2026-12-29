@@ -4,6 +4,7 @@ class SoundFX {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.volume = 0.8;
   }
 
   ensureContext() {
@@ -23,6 +24,15 @@ class SoundFX {
     return this.muted;
   }
 
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, Number(val)));
+    return this.volume;
+  }
+
+  getVolume() {
+    return this.volume;
+  }
+
   playBlock(combo = 1) {
     if (this.muted) return;
     this.ensureContext();
@@ -38,7 +48,7 @@ class SoundFX {
     osc.frequency.setValueAtTime(baseFreq, now);
     osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.4, now + 0.08);
 
-    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.setValueAtTime(0.16 * this.volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
     osc.connect(gain);
@@ -61,7 +71,7 @@ class SoundFX {
     osc.frequency.setValueAtTime(140, now);
     osc.frequency.exponentialRampToValueAtTime(48, now + 0.2);
 
-    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.setValueAtTime(0.22 * this.volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
     osc.connect(gain);
@@ -85,7 +95,7 @@ class SoundFX {
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, start);
 
-      gain.gain.setValueAtTime(0.12, start);
+      gain.gain.setValueAtTime(0.12 * this.volume, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
 
       osc.connect(gain);
@@ -109,7 +119,7 @@ class SoundFX {
     osc.frequency.setValueAtTime(isAccent ? 110 : 75, now);
     osc.frequency.exponentialRampToValueAtTime(32, now + 0.09);
 
-    gain.gain.setValueAtTime(isAccent ? 0.12 : 0.07, now);
+    gain.gain.setValueAtTime((isAccent ? 0.12 : 0.07) * this.volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
 
     osc.connect(gain);

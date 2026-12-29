@@ -35,13 +35,34 @@
 
       <div id="startOverlay" class="overlay active">
         <h1>SOUND SHIELD</h1>
-        <p class="subtitle">Defend the audio core from incoming noise waves.</p>
-        <div class="controls-hint">
-          <p><strong>Mouse / Touch:</strong> Aim Shield</p>
-          <p><strong>A / D or ← / →:</strong> Rotate Shield</p>
-          <p><strong>P / Esc:</strong> Pause</p>
+        <p class="subtitle">Defend the audio core from incoming rhythm waves.</p>
+
+        <div class="menu-actions">
+          <button id="startBtn" class="primary-btn">PLAY</button>
+          <button id="instructionsBtn" class="secondary-btn">INSTRUCTIONS</button>
         </div>
-        <button id="startBtn" class="primary-btn">START GAME</button>
+
+        <div class="sound-controls">
+          <button id="menuMuteBtn" class="secondary-btn small-btn">SOUND: ON</button>
+          <label class="volume-control" for="volumeSlider">
+            <span>VOLUME</span>
+            <input id="volumeSlider" type="range" min="0" max="100" value="80" />
+          </label>
+        </div>
+      </div>
+
+      <div id="instructionsOverlay" class="overlay">
+        <h2>HOW TO PLAY</h2>
+        <div class="controls-hint">
+          <p><strong>Mouse / Touch:</strong> Aim Sound Shield</p>
+          <p><strong>A / D or ← / →:</strong> Rotate Shield</p>
+          <p><strong>P / Esc:</strong> Pause / Resume</p>
+          <hr class="hint-divider" />
+          <p><span class="dot cyan"></span> <strong>Cyan Waves:</strong> Standard rhythm pulses</p>
+          <p><span class="dot magenta"></span> <strong>Magenta Waves:</strong> Fast syncopated pulses</p>
+          <p><span class="dot amber"></span> <strong>Amber Hexagons:</strong> Heavy obstacles (high damage)</p>
+        </div>
+        <button id="backToMenuBtn" class="primary-btn">BACK</button>
       </div>
 
       <div id="pauseOverlay" class="overlay">

@@ -12,12 +12,17 @@ const muteBtn = document.getElementById("muteBtn");
 
 // Overlays & buttons
 const startOverlay = document.getElementById("startOverlay");
+const instructionsOverlay = document.getElementById("instructionsOverlay");
 const pauseOverlay = document.getElementById("pauseOverlay");
 const gameOverOverlay = document.getElementById("gameOverOverlay");
 const finalScoreEl = document.getElementById("finalScoreValue");
 const bestScoreEl = document.getElementById("bestScoreValue");
 
 const startBtn = document.getElementById("startBtn");
+const instructionsBtn = document.getElementById("instructionsBtn");
+const backToMenuBtn = document.getElementById("backToMenuBtn");
+const menuMuteBtn = document.getElementById("menuMuteBtn");
+const volumeSlider = document.getElementById("volumeSlider");
 const resumeBtn = document.getElementById("resumeBtn");
 const restartBtn = document.getElementById("restartBtn");
 
@@ -31,6 +36,7 @@ const BEST_SCORE_KEY = "sound_shield_best_score";
 
 const STATES = {
   MENU: "MENU",
+  INSTRUCTIONS: "INSTRUCTIONS",
   PLAYING: "PLAYING",
   PAUSED: "PAUSED",
   GAME_OVER: "GAME_OVER",
@@ -123,6 +129,7 @@ function updateHUD() {
 
 function setOverlay(state) {
   startOverlay.classList.toggle("active", state === STATES.MENU);
+  instructionsOverlay.classList.toggle("active", state === STATES.INSTRUCTIONS);
   pauseOverlay.classList.toggle("active", state === STATES.PAUSED);
   gameOverOverlay.classList.toggle("active", state === STATES.GAME_OVER);
 }
@@ -633,12 +640,32 @@ window.addEventListener("keyup", (e) => {
 
 // UI Buttons
 startBtn.addEventListener("click", startGame);
+instructionsBtn.addEventListener("click", () => {
+  gameState = STATES.INSTRUCTIONS;
+  setOverlay(gameState);
+});
+backToMenuBtn.addEventListener("click", () => {
+  gameState = STATES.MENU;
+  setOverlay(gameState);
+});
 resumeBtn.addEventListener("click", togglePause);
 restartBtn.addEventListener("click", startGame);
 
-muteBtn.addEventListener("click", () => {
-  const muted = soundFX.toggleMute();
+function syncMuteUI(muted) {
   muteBtn.textContent = muted ? "🔇" : "🔊";
+  menuMuteBtn.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+}
+
+muteBtn.addEventListener("click", () => {
+  syncMuteUI(soundFX.toggleMute());
+});
+
+menuMuteBtn.addEventListener("click", () => {
+  syncMuteUI(soundFX.toggleMute());
+});
+
+volumeSlider.addEventListener("input", (e) => {
+  soundFX.setVolume(Number(e.target.value) / 100);
 });
 
 // Initialize
