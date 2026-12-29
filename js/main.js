@@ -404,7 +404,7 @@ function update(dt) {
     spawnRipple(CENTER_X, CENTER_Y, isAccent ? "rgba(168, 85, 247, 0.55)" : "rgba(56, 189, 248, 0.35)", 95);
 
     // Rhythm-based spawn intervals:
-    // Wave 1: beats 1 & 3; Wave 2: beats 1, 3, 4; Wave 3+: every beat
+    // Wave 1: beats 1 & 3; Wave 2: beats 1, 3, 4 (with syncopated double-attack on beat 4); Wave 3+: every beat
     const beatInBar = beatCount % 4;
     const shouldSpawn =
       wave >= 3 ||
@@ -413,6 +413,10 @@ function update(dt) {
 
     if (shouldSpawn) {
       spawnSoundWave(isAccent);
+      // Level 2+ syncopated double-attack on beat 4
+      if (wave >= 2 && beatInBar === 3) {
+        spawnSoundWave(true);
+      }
     }
   }
 
@@ -510,7 +514,7 @@ function drawBackground() {
     ctx.arc(CENTER_X, CENTER_Y, r + pulseOffset, 0, Math.PI * 2);
     ctx.stroke();
   }
-  // Level 1 two-step tutorial banner
+  // Level 1 two-step tutorial banner & Level 2 announcement
   if (wave === 1 && level1Step > 0) {
     const msg =
       level1Step === 1
@@ -528,6 +532,19 @@ function drawBackground() {
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(msg, CENTER_X, 37);
+  } else if (wave === 2 && elapsedWaveTime < 4.5) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = "rgba(168, 85, 247, 0.65)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(CENTER_X - 240, 18, 480, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f3e8ff";
+    ctx.font = "700 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("LEVEL 2 — FASTER ATTACKS & SYNCOPATED RHYTHMS!", CENTER_X, 37);
   }
 
   ctx.restore();
@@ -618,7 +635,7 @@ function drawPlayerCharacter() {
   ctx.roundRect(px - 6 + lookX, py - 21 + lookY, 12, 5, 2.5);
   ctx.fill();
 
-  // Level 1 two-step tutorial banner
+  // Level 1 two-step tutorial banner & Level 2 announcement
   if (wave === 1 && level1Step > 0) {
     const msg =
       level1Step === 1
@@ -636,6 +653,19 @@ function drawPlayerCharacter() {
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(msg, CENTER_X, 37);
+  } else if (wave === 2 && elapsedWaveTime < 4.5) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = "rgba(168, 85, 247, 0.65)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(CENTER_X - 240, 18, 480, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f3e8ff";
+    ctx.font = "700 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("LEVEL 2 — FASTER ATTACKS & SYNCOPATED RHYTHMS!", CENTER_X, 37);
   }
 
   ctx.restore();
@@ -690,7 +720,7 @@ function drawTimingIndicator() {
     ctx.fillText(`IMPACT: ${nearestEta.toFixed(1)}s`, PLAYER_X, barY + 20);
   }
 
-  // Level 1 two-step tutorial banner
+  // Level 1 two-step tutorial banner & Level 2 announcement
   if (wave === 1 && level1Step > 0) {
     const msg =
       level1Step === 1
@@ -708,6 +738,19 @@ function drawTimingIndicator() {
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(msg, CENTER_X, 37);
+  } else if (wave === 2 && elapsedWaveTime < 4.5) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = "rgba(168, 85, 247, 0.65)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(CENTER_X - 240, 18, 480, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f3e8ff";
+    ctx.font = "700 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("LEVEL 2 — FASTER ATTACKS & SYNCOPATED RHYTHMS!", CENTER_X, 37);
   }
 
   ctx.restore();
@@ -783,7 +826,7 @@ function drawShield() {
     ctx.fill();
   });
 
-  // Level 1 two-step tutorial banner
+  // Level 1 two-step tutorial banner & Level 2 announcement
   if (wave === 1 && level1Step > 0) {
     const msg =
       level1Step === 1
@@ -801,6 +844,19 @@ function drawShield() {
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(msg, CENTER_X, 37);
+  } else if (wave === 2 && elapsedWaveTime < 4.5) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = "rgba(168, 85, 247, 0.65)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(CENTER_X - 240, 18, 480, 30, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f3e8ff";
+    ctx.font = "700 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("LEVEL 2 — FASTER ATTACKS & SYNCOPATED RHYTHMS!", CENTER_X, 37);
   }
 
   ctx.restore();
