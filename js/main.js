@@ -34,6 +34,7 @@ const menuMuteBtn = document.getElementById("menuMuteBtn");
 const volumeSlider = document.getElementById("volumeSlider");
 const resumeBtn = document.getElementById("resumeBtn");
 const restartBtn = document.getElementById("restartBtn");
+const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
 
 const CENTER_X = canvas.width / 2;
 const CENTER_Y = canvas.height / 2;
@@ -1267,6 +1268,10 @@ victoryMenuBtn.addEventListener("click", () => {
   setOverlay(gameState);
 });
 restartBtn.addEventListener("click", () => startGame(1));
+gameOverMenuBtn.addEventListener("click", () => {
+  gameState = STATES.MENU;
+  setOverlay(gameState);
+});
 
 function syncMuteUI(muted) {
   muteBtn.textContent = muted ? "🔇" : "🔊";
