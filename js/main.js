@@ -7,6 +7,7 @@ const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("scoreValue");
 const waveEl = document.getElementById("waveValue");
 const comboEl = document.getElementById("comboValue");
+const timerEl = document.getElementById("timerValue");
 const hpFillEl = document.getElementById("hpFill");
 const muteBtn = document.getElementById("muteBtn");
 
@@ -37,6 +38,7 @@ const SHIELD_ARC_SPAN = Math.PI * 0.46; // ~83 degrees
 const SHIELD_THICKNESS = 10;
 const BEST_SCORE_KEY = "sound_shield_best_score";
 const LEVEL2_UNLOCKED_KEY = "sound_shield_level2_unlocked";
+const GAME_DURATION = 60;
 
 const STATES = {
   MENU: "MENU",
@@ -62,6 +64,7 @@ let shieldBlockAnim = 0;
 let corePulse = 0;
 let playerBob = 0;
 let elapsedWaveTime = 0;
+let remainingTime = GAME_DURATION;
 let lastTime = 0;
 let level1Step = 1; // 1 = timing only, 2 = aim + timing, 0 = complete
 let level1Blocks = 0;
@@ -149,6 +152,7 @@ function resetGame(startWave = 1) {
   beatCount = 0;
   beatPulse = 0;
   elapsedWaveTime = 0;
+  remainingTime = GAME_DURATION;
   level1Step = wave === 1 ? 1 : 0;
   level1Blocks = 0;
   waves = [];
@@ -163,6 +167,9 @@ function updateHUD() {
   scoreEl.textContent = score;
   waveEl.textContent = wave;
   comboEl.textContent = `x${combo}`;
+  const secs = Math.max(0, Math.ceil(remainingTime));
+  timerEl.textContent = `${secs}s`;
+  timerEl.style.color = secs <= 10 ? "#f87171" : "#38bdf8";
   hpFillEl.style.width = `${Math.max(0, hp)}%`;
 
   if (hp > 50) {
@@ -470,6 +477,14 @@ function update(dt) {
   shieldFlash = Math.max(0, shieldFlash - dt * 4);
   shieldBlockAnim = Math.max(0, shieldBlockAnim - dt * 3.2);
   corePulse = Math.max(0, corePulse - dt * 3);
+
+  // Countdown timer
+  remainingTime = Math.max(0, remainingTime - dt);
+  updateHUD();
+  if (remainingTime <= 0) {
+    endGame();
+    return;
+  }
 
   // Wave progression every 15 seconds
   elapsedWaveTime += dt;
