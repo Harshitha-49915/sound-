@@ -52,6 +52,8 @@ let combo = 1;
 let hp = 100;
 let shieldAngle = -Math.PI / 2;
 let prevShieldAngle = -Math.PI / 2;
+let shieldActiveTimer = 0;
+const SHIELD_ACTIVE_DURATION = 0.42;
 let shieldFlash = 0;
 let shieldBlockAnim = 0;
 let corePulse = 0;
@@ -105,6 +107,7 @@ function resetGame() {
   hp = 100;
   shieldAngle = -Math.PI / 2;
   prevShieldAngle = -Math.PI / 2;
+  shieldActiveTimer = 0;
   shieldFlash = 0;
   shieldBlockAnim = 0;
   corePulse = 0;
@@ -133,6 +136,12 @@ function updateHUD() {
   } else {
     hpFillEl.style.background = "linear-gradient(90deg, #ef4444, #f87171)";
   }
+}
+
+function activateShield() {
+  if (gameState !== STATES.PLAYING) return;
+  shieldActiveTimer = SHIELD_ACTIVE_DURATION;
+  shieldFlash = 0.65;
 }
 
 function setOverlay(state) {
@@ -287,7 +296,8 @@ function update(dt) {
   if (keys.right) shieldAngle += rotateSpeed * dt;
   shieldAngle = normalizeAngle(shieldAngle);
 
-  // Decay visual effects
+  // Decay visual effects & shield active timer
+  shieldActiveTimer = Math.max(0, shieldActiveTimer - dt);
   shieldFlash = Math.max(0, shieldFlash - dt * 4);
   shieldBlockAnim = Math.max(0, shieldBlockAnim - dt * 3.2);
   corePulse = Math.max(0, corePulse - dt * 3);
@@ -342,8 +352,12 @@ function update(dt) {
     const dy = w.y - PLAYER_Y;
     const dist = Math.hypot(dx, dy);
 
-    // Check shield collision
-    if (dist <= SHIELD_RADIUS + w.radius && dist >= SHIELD_RADIUS - SHIELD_THICKNESS - w.radius) {
+    // Check shield collision (only when shield is activated)
+    if (
+      shieldActiveTimer > 0 &&
+      dist <= SHIELD_RADIUS + w.radius &&
+      dist >= SHIELD_RADIUS - SHIELD_THICKNESS - w.radius
+    ) {
       const waveAngleFromCenter = Math.atan2(dy, dx);
       const diff = Math.abs(normalizeAngle(waveAngleFromCenter - shieldAngle));
       if (diff <= SHIELD_ARC_SPAN / 2 + 0.08) {
