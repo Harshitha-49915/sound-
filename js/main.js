@@ -283,6 +283,53 @@ function updateBackground(dt) {
   }
 }
 
+function checkCollisions(w, index) {
+  const dx = w.x - PLAYER_X;
+  const dy = w.y - PLAYER_Y;
+  const dist = Math.hypot(dx, dy);
+
+  // 1. Active shield collision (radial + angular arc check)
+  if (
+    shieldActiveTimer > 0 &&
+    dist <= SHIELD_RADIUS + w.radius &&
+    dist >= SHIELD_RADIUS - SHIELD_THICKNESS - w.radius
+  ) {
+    const waveAngleFromPlayer = Math.atan2(dy, dx);
+    const angleDiff = Math.abs(normalizeAngle(waveAngleFromPlayer - shieldAngle));
+    if (angleDiff <= SHIELD_ARC_SPAN / 2 + 0.08) {
+      score += w.points * combo;
+      combo = Math.min(combo + 1, 10);
+      shieldFlash = 1;
+      shieldBlockAnim = 1;
+      soundFX.playBlock(combo);
+      spawnParticles(w.x, w.y, w.color, w.type === "obstacle" ? 18 : 12);
+      spawnRipple(w.x, w.y, w.color, 52);
+      waves.splice(index, 1);
+      updateHUD();
+      return true;
+    }
+  }
+
+  // 2. Player character collision
+  if (dist <= CORE_RADIUS + w.radius) {
+    hp -= w.damage;
+    combo = 1;
+    corePulse = 1;
+    soundFX.playHit();
+    spawnParticles(PLAYER_X, PLAYER_Y, "#ef4444", 18);
+    spawnRipple(PLAYER_X, PLAYER_Y, "#ef4444", 70);
+    waves.splice(index, 1);
+    updateHUD();
+
+    if (hp <= 0) {
+      endGame();
+    }
+    return true;
+  }
+
+  return false;
+}
+
 function update(dt) {
   updateBackground(dt);
   playerBob += dt * 3.5;
@@ -348,47 +395,8 @@ function update(dt) {
       w.rotation += w.rotSpeed * dt;
     }
 
-    const dx = w.x - PLAYER_X;
-    const dy = w.y - PLAYER_Y;
-    const dist = Math.hypot(dx, dy);
-
-    // Check shield collision (only when shield is activated)
-    if (
-      shieldActiveTimer > 0 &&
-      dist <= SHIELD_RADIUS + w.radius &&
-      dist >= SHIELD_RADIUS - SHIELD_THICKNESS - w.radius
-    ) {
-      const waveAngleFromCenter = Math.atan2(dy, dx);
-      const diff = Math.abs(normalizeAngle(waveAngleFromCenter - shieldAngle));
-      if (diff <= SHIELD_ARC_SPAN / 2 + 0.08) {
-        score += w.points * combo;
-        combo = Math.min(combo + 1, 10);
-        shieldFlash = 1;
-        shieldBlockAnim = 1;
-        soundFX.playBlock(combo);
-        spawnParticles(w.x, w.y, w.color, w.type === "obstacle" ? 18 : 12);
-        spawnRipple(w.x, w.y, w.color, 52);
-        waves.splice(i, 1);
-        updateHUD();
-        continue;
-      }
-    }
-
-    // Check player character collision
-    if (dist <= CORE_RADIUS + w.radius) {
-      hp -= w.damage;
-      combo = 1;
-      corePulse = 1;
-      soundFX.playHit();
-      spawnParticles(PLAYER_X, PLAYER_Y, "#ef4444", 18);
-      spawnRipple(PLAYER_X, PLAYER_Y, "#ef4444", 70);
-      waves.splice(i, 1);
-      updateHUD();
-
-      if (hp <= 0) {
-        endGame();
-        return;
-      }
+    if (checkCollisions(w, i) && gameState !== STATES.PLAYING) {
+      return;
     }
   }
 
@@ -460,8 +468,6 @@ function drawBackground() {
   ctx.restore();
 }
 
-function drawShield() {
-
 function drawPlayerCharacter() {
   const bobOffset = Math.sin(playerBob) * 3;
   const px = PLAYER_X;
@@ -518,8 +524,6 @@ function drawPlayerCharacter() {
 
   ctx.restore();
 }
-
-function drawShield() {
 
 function drawTimingIndicator() {
   if (gameState !== STATES.PLAYING) return;
@@ -645,8 +649,6 @@ function drawShield() {
 
   ctx.restore();
 }
-
-function drawShield() {
 
 function drawWavesAndObstacles() {
   for (const w of waves) {
